@@ -1,7 +1,6 @@
 const fs     = require("fs");
 const path   = require("path");
-const figlet = require("figlet");
-require("colors");
+const ui     = require("../../lib/src/ui");
 const { makeRL, select } = require("../../lib/src/utils/prompts");
 const { readConfig }     = require("../../lib/src/utils/config");
 
@@ -25,46 +24,42 @@ exports.handler = async function (argv) {
         // Not inside a pcake project — use default namespace
     }
 
+    if (argv.type === "list") {
+        await ui.header("create", "elementos disponibles");
+        ui.list(creators.map(c => [c.type, c.description]));
+        console.log("");
+        return;
+    }
+
+    let creator;
+    if (argv.type) {
+        creator = creators.find(c => c.type === argv.type);
+        if (!creator) {
+            console.log("");
+            ui.error(`Tipo "${argv.type}" no reconocido.`);
+            ui.info(`Disponibles: ${creators.map(c => c.type).join(", ")}`);
+            console.log("");
+            process.exitCode = 1;
+            return;
+        }
+    }
+
+    // Una sola línea de encabezado: tipo (si ya se sabe) + namespace
+    const ns = [["namespace ", ui.theme.faint], [namespace, ui.theme.white]];
+    await ui.header("create", creator ? [[creator.label, ui.theme.white], ["  ·  ", ui.theme.faint], ...ns] : ns);
+
     const rl = makeRL();
 
     try {
-        let creator;
-
-        if (argv.type === "list") {
-            console.log(`\n  ${"◆".magenta}  ${"Elementos disponibles:".bold}\n`);
-            creators.forEach(c => {
-                console.log(`     ${"·".magenta}  ${c.type.cyan.padEnd(20)} ${c.description.gray}`);
-            });
-            console.log("");
-            rl.close();
-            return;
-        }
-
-        if (argv.type) {
-            creator = creators.find(c => c.type === argv.type);
-            if (!creator) {
-                const available = creators.map(c => c.type).join(", ");
-                console.log(`\n  ${"✗".red}  Tipo "${argv.type}" no reconocido.`);
-                console.log(`  ${"Disponibles:".gray} ${available.cyan}\n`);
-                rl.close();
-                return;
-            }
-        } else {
+        if (!creator) {
             const idx = await select(
                 rl,
                 "¿Qué quieres crear?",
-                creators.map(c => `${c.label.white}  ${"·".gray} ${c.description.gray}`),
+                creators.map(c => `${c.label.padEnd(18)} ${c.description}`),
                 0
             );
             creator = creators[idx];
         }
-
-        const banner = figlet.textSync(`Pcake  ${creator.label}`, { font: "Small" });
-        console.log(`\n${banner.brightMagenta}`);
-
-        console.log(`  ${"─".repeat(46).gray}`);
-        console.log(`  ${"namespace".gray.padEnd(12)} ${namespace.magenta}`);
-        console.log(`  ${"─".repeat(46).gray}`);
 
         const answers = await creator.wizard(rl, namespace);
         rl.close();
@@ -73,12 +68,13 @@ exports.handler = async function (argv) {
         const files  = Array.isArray(result) ? result : [result];
 
         console.log("");
-        files.forEach(f => console.log(`  ${"✓".green}  ${f.white}`));
-        console.log("");
+        await ui.done(`${creator.label} creado`, [], files);
 
     } catch (err) {
         rl.close();
-        console.error(`\n  ${"✗".red}  ${err.message.red}\n`);
+        console.log("");
+        ui.error(err.message);
+        console.log("");
         process.exitCode = 1;
     }
 };

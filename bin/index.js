@@ -4,8 +4,13 @@ const yargs = require("yargs/yargs");
 const { hideBin } = require("yargs/helpers");
 
 yargs(hideBin(process.argv))
-    .commandDir('./commands')
-    .demandCommand(1, 'Debes proporcionar un comando válido.')
+    .scriptName("pcake")
+    .commandDir("./commands")
+    .option("anim", {
+        type: "boolean",
+        default: true,
+        description: "Animaciones de la interfaz (usa --no-anim para desactivarlas)",
+    })
     .help()
     .version(false)
     .argv;

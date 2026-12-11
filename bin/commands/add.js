@@ -1,5 +1,5 @@
 const fs = require("fs-extra");
-require("colors");
+const ui = require("../../lib/src/ui");
 const { AddonManager } = require("gumaddon");
 const addScripts = require("../../lib/src/adds/addScripts");
 const AddModule = require("../../lib/src/adds/addModule");
@@ -12,10 +12,13 @@ exports.builder = {};
 exports.handler = async function (argv) {
     if (!argv.thing) return;
 
+    await ui.header("add", argv.thing);
     const addon = new AddonManager("./addon");
 
     if (!fs.existsSync("./addon/BP") || !fs.existsSync("./addon/RP")) {
-        console.log(`[!] Asegúrate de que existan las carpetas "addon/BP" y "addon/RP".`.red);
+        ui.error(`Asegúrate de que existan las carpetas "addon/BP" y "addon/RP".`);
+        console.log("");
+        process.exitCode = 1;
         return;
     }
 
@@ -28,6 +31,7 @@ exports.handler = async function (argv) {
             await AddModule(addon, argv.thing);
         }
     } catch (error) {
-        console.error(`[!] Error: ${error.message}`.red);
+        ui.error(error.message);
+        process.exitCode = 1;
     }
 };
